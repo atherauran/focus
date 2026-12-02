@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Composer } from '../src/composer/composer';
 import { planPiece } from '../src/composer/piece';
-import { arrangementById } from '../src/composer/arrangements';
+import { ARRANGEMENTS, arrangementById } from '../src/composer/arrangements';
 import { chordTones, mod12, stableTones } from '../src/composer/theory';
 import type { Bar, Params } from '../src/composer/types';
 import { voice } from '../src/composer/voicing';
@@ -225,5 +225,60 @@ describe('voice leading', () => {
       prev = v;
     }
     expect(total / (bars.length - 1)).toBeLessThan(9);
+  });
+});
+
+describe('feedback bias', () => {
+  it('thumbs up increases and thumbs down decreases how often a style is chosen', () => {
+    const countLofi = (vote: 1 | -1 | 0) => {
+      const feedback = vote === 0 ? [] : [
+        { id: '1', arrangement: 'lofi-keys', style: 'lofi' as const, vote, at: 1 },
+        { id: '2', arrangement: 'lofi-guitar', style: 'lofi' as const, vote, at: 2 },
+      ];
+      let hits = 0;
+      for (let seed = 1; seed <= 80; seed++) {
+        const piece = planPiece(seed, 0, MID, { arrangements: [], tonics: [] }, feedback);
+        if (piece.arr.style === 'lofi') hits++;
+      }
+      return hits;
+    };
+    const down = countLofi(-1);
+    const neutral = countLofi(0);
+    const up = countLofi(1);
+    expect(up).toBeGreaterThan(neutral);
+    expect(down).toBeLessThan(neutral);
+  });
+});
+
+describe('arrangement catalog', () => {
+  it('every arrangement plans and renders cleanly at its home settings', () => {
+    for (const arr of ARRANGEMENTS) {
+      const bias = [
+        { id: '1', arrangement: arr.id, style: arr.style, vote: 1 as const, at: 1 },
+        { id: '2', arrangement: arr.id, style: arr.style, vote: 1 as const, at: 2 },
+        { id: '3', arrangement: arr.id, style: arr.style, vote: 1 as const, at: 3 },
+      ];
+      let found = false;
+      for (let seed = 1; seed <= 40; seed++) {
+        const c = new Composer(seed, undefined, bias);
+        const first = c.next(arr.home);
+        if (first.arrangement !== arr.id) continue;
+        found = true;
+        const bars = [first];
+        for (let b = 0; b < 24; b++) bars.push(c.next(arr.home));
+        const notes = bars.flatMap((x) => x.events);
+        expect(notes.length, arr.id).toBeGreaterThan(10);
+        for (const e of notes) {
+          expect(e.vel, arr.id).toBeGreaterThan(0);
+          expect(e.vel, arr.id).toBeLessThanOrEqual(1);
+          if (e.inst !== 'drums') {
+            expect(e.midi, arr.id).toBeGreaterThanOrEqual(24);
+            expect(e.midi, arr.id).toBeLessThanOrEqual(108);
+          }
+        }
+        break;
+      }
+      expect(found, `never selected ${arr.id}`).toBe(true);
+    }
   });
 });

@@ -139,6 +139,60 @@ export const ARRANGEMENTS: Arrangement[] = [
     swing: 0.56, swingUnit: 0.25,
     home: { energy: 0.5, mood: 0.4, space: 0.5, complexity: 0.45 },
   },
+  // Minimalist: steady, hypnotic repeating patterns with evolving harmonic layers.
+  {
+    id: 'minimal-pulse', style: 'minimal', lang: 'minimal', form: 'arc', meters: [4], tempo: [96, 120],
+    melody: ['clarinet', 'vibes'], comp: { inst: 'marimba', mode: 'ostinato' }, bass: { inst: 'upright', mode: 'pedal' },
+    texture: { inst: 'felt', mode: 'arp' }, drums: 'shaker',
+    swing: 0.5, swingUnit: 0.5,
+    home: { energy: 0.68, mood: 0.52, space: 0.35, complexity: 0.62 },
+  },
+  {
+    id: 'glass-harp', style: 'minimal', lang: 'minimal', form: 'arc', meters: [4, 3], tempo: [76, 96],
+    melody: ['flute', 'piano'], comp: { inst: 'harp', mode: 'ostinato' }, pad: 'strings', bass: { inst: 'strings', mode: 'pedal' },
+    texture: { inst: 'piano', mode: 'arp' },
+    swing: 0.5, swingUnit: 0.5,
+    home: { energy: 0.42, mood: 0.58, space: 0.58, complexity: 0.48 },
+  },
+  // Nocturne: dreamy, impressionist piano and winds with floating modal color.
+  {
+    id: 'moonlit-piano', style: 'nocturne', lang: 'nocturne', meters: [4, 3], tempo: [56, 70],
+    melody: ['piano', 'flute'], counter: 'clarinet', comp: { inst: 'piano', mode: 'ballad' }, pad: 'bowedvibes',
+    texture: { inst: 'harp', mode: 'arp' },
+    swing: 0.52, swingUnit: 0.5,
+    home: { energy: 0.18, mood: 0.42, space: 0.68, complexity: 0.45 },
+  },
+  {
+    id: 'satie-waltz', style: 'nocturne', lang: 'nocturne', meters: [3], tempo: [60, 76],
+    melody: ['clarinet', 'flute'], comp: { inst: 'felt', mode: 'waltz' }, pad: 'strings', bass: { inst: 'strings', mode: 'pedal' },
+    swing: 0.5, swingUnit: 0.5,
+    home: { energy: 0.24, mood: 0.48, space: 0.58, complexity: 0.38 },
+  },
+  // Late-night & acoustic jazz, folk, and bossa expansions.
+  {
+    id: 'midnight-jazz', style: 'jazz', lang: 'jazz', meters: [4, 3], tempo: [68, 86],
+    melody: ['clarinet', 'vibes'], comp: { inst: 'piano', mode: 'jazz' }, bass: { inst: 'upright', mode: 'two' }, drums: 'brushes',
+    swing: 0.62, swingUnit: 0.5,
+    home: { energy: 0.42, mood: 0.42, space: 0.48, complexity: 0.62 },
+  },
+  {
+    id: 'guitar-trio', style: 'jazz', lang: 'jazz', meters: [4], tempo: [80, 104],
+    melody: ['nylon', 'vibes'], counter: 'piano', comp: { inst: 'nylon', mode: 'jazz' }, bass: { inst: 'upright', mode: 'walk' }, drums: 'brushes',
+    swing: 0.62, swingUnit: 0.5,
+    home: { energy: 0.56, mood: 0.55, space: 0.38, complexity: 0.65 },
+  },
+  {
+    id: 'nordic-folk', style: 'folk', lang: 'folk', meters: [3, 4], tempo: [66, 84],
+    melody: ['harp', 'clarinet'], comp: { inst: 'nylon', mode: 'fingerpick' }, bass: { inst: 'upright', mode: 'folk' }, pad: 'strings',
+    swing: 0.52, swingUnit: 0.5,
+    home: { energy: 0.3, mood: 0.56, space: 0.6, complexity: 0.3 },
+  },
+  {
+    id: 'bossa-piano', style: 'bossa', lang: 'bossa', meters: [4], tempo: [92, 114],
+    melody: ['piano', 'clarinet'], comp: { inst: 'nylon', mode: 'bossa' }, bass: { inst: 'upright', mode: 'bossa' }, drums: 'shaker',
+    swing: 0.52, swingUnit: 0.5,
+    home: { energy: 0.52, mood: 0.64, space: 0.42, complexity: 0.52 },
+  },
 ];
 
 export interface Range {

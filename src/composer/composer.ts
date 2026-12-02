@@ -5,7 +5,7 @@ import { History, Piece, planPiece } from './piece';
 import { Rng, rngFor } from './rng';
 import { Chord } from './theory';
 import { voice } from './voicing';
-import type { Bar, BarHarmony, NoteEvent, Params, Role } from './types';
+import type { Bar, BarHarmony, Feedback, NoteEvent, Params, Role } from './types';
 
 type Variant = 'base' | 'rich' | 'simple';
 
@@ -24,6 +24,7 @@ export class Composer {
   private state!: PieceState;
   private lastChord: Chord | null = null;
   readonly history: History;
+  private feedback: Feedback[];
   /** the slider settings the current piece was planned for (before drift) */
   private planned!: Params;
   private advanceRequested = false;
@@ -31,9 +32,14 @@ export class Composer {
   private drift = { energy: 0, mood: 0, complexity: 0 };
 
   /** `history` (what played recently, e.g. in an earlier session) steers the first pieces elsewhere. */
-  constructor(seed: number, history?: History) {
+  constructor(seed: number, history?: History, feedback?: Feedback[]) {
     this.seed = seed >>> 0;
     this.history = { arrangements: [...(history?.arrangements ?? [])], tonics: [...(history?.tonics ?? [])] };
+    this.feedback = [...(feedback ?? [])];
+  }
+
+  setFeedback(feedback: Feedback[]) {
+    this.feedback = [...feedback];
   }
 
   get current(): Piece | null {
@@ -46,9 +52,13 @@ export class Composer {
   }
 
   /** Move on: the current piece plays its final chord next, then segues into a new one. */
-  advance() {
+  advance(): boolean {
     // A piece that is only just starting is already the new one.
-    if (this.piece && this.bar > 0) this.advanceRequested = true;
+    if (this.piece && this.bar > 0) {
+      this.advanceRequested = true;
+      return true;
+    }
+    return false;
   }
 
   next(params: Params): Bar {
@@ -93,7 +103,7 @@ export class Composer {
     d.mood = d.mood * 0.5 + dr.range(-0.16, 0.16);
     d.complexity = d.complexity * 0.5 + dr.range(-0.12, 0.12);
     const planned = { ...params, energy: clamp01(params.energy + d.energy), mood: clamp01(params.mood + d.mood), complexity: clamp01(params.complexity + d.complexity) };
-    const p = planPiece(this.seed, this.pieceCount++, planned, this.history);
+    const p = planPiece(this.seed, this.pieceCount++, planned, this.history, this.feedback);
     this.piece = p;
     this.bar = 0;
     this.lastChord = null;
@@ -231,7 +241,7 @@ export class Composer {
 
     // Tempo: the piece's tempo, nudged by energy, breathing at phrase ends, slowing to the end.
     let tempo = p.tempo * (1 + (energy - this.planned.energy) * 0.14);
-    const rubato = arr.style === 'ballad' || arr.style === 'ambient' || arr.style === 'cinematic';
+    const rubato = arr.style === 'ballad' || arr.style === 'ambient' || arr.style === 'cinematic' || arr.style === 'nocturne';
     if (rubato) tempo *= phrasePos === 3 ? 0.965 : 1 + rng.range(-0.008, 0.012);
     // Beat tapes keep time to the end; everything else slows into the final chord.
     if (sec.final && p.form !== 'loop') tempo *= sb === sec.bars - 1 ? 0.8 : 0.92;

@@ -1,13 +1,15 @@
 import * as Tone from 'tone';
 import { Composer } from '../composer/composer';
 import type { History } from '../composer/piece';
-import type { Bar, Inst, NoteEvent, Params, Style } from '../composer/types';
+import type { Bar, Feedback, Inst, NoteEvent, Params, Style } from '../composer/types';
 import { ALL_INSTS, INST, Voice, createVoice } from './instruments';
 import { makeImpulse } from './reverb';
 
 const PPQ = 960;
 /** Final output level, after the limiter. */
 const OUTPUT = Tone.dbToGain(-12);
+/** Live ceiling at volume = 1 (slightly gentler curve across the slider). */
+const LIVE_OUTPUT = Tone.dbToGain(-11.5);
 
 interface Channel {
   voice: Voice;
@@ -31,6 +33,8 @@ const FLAVOR: Record<Style, { lpDark: number; lpBright: number; wow: number; dri
   folk: { lpDark: 10000, lpBright: 19000, wow: 0, drive: 0.2 },
   cinematic: { lpDark: 9000, lpBright: 18000, wow: 0.02, drive: 0.15 },
   beats: { lpDark: 7000, lpBright: 12500, wow: 0.18, drive: 0.55 },
+  minimal: { lpDark: 10000, lpBright: 19000, wow: 0.01, drive: 0.15 },
+  nocturne: { lpDark: 8800, lpBright: 17500, wow: 0.02, drive: 0.15 },
 };
 
 export interface EngineOptions {
@@ -38,6 +42,10 @@ export interface EngineOptions {
   params: Params;
   /** what played in earlier sessions */
   history?: History;
+  /** user style/arrangement feedback */
+  feedback?: Feedback[];
+  /** initial volume 0..1 */
+  volume?: number;
   /** offline rendering: load everything up front and skip live niceties */
   offline?: boolean;
   /** only these instruments sound (for stem analysis) */
@@ -45,14 +53,18 @@ export interface EngineOptions {
   onBar?: (bar: Bar) => void;
 }
 
+const CURVES = new Map<number, Float32Array>();
 function tanhCurve(drive: number) {
+  let c = CURVES.get(drive);
+  if (c) return c;
   const k = 1 + drive * 3;
   const n = 1024;
-  const c = new Float32Array(n);
+  c = new Float32Array(n);
   for (let i = 0; i < n; i++) {
     const x = (i / (n - 1)) * 2 - 1;
     c[i] = Math.tanh(k * x) / Math.tanh(k);
   }
+  CURVES.set(drive, c);
   return c;
 }
 
@@ -83,6 +95,7 @@ export class Engine {
   private echoBus: Tone.FeedbackDelay;
   private echoTone: Tone.BiquadFilter;
   readonly meter: Tone.Meter | null;
+  private volume: number;
   private style: Style = 'jazz';
   private running = false;
   private o: EngineOptions;
@@ -90,14 +103,15 @@ export class Engine {
   constructor(o: EngineOptions) {
     this.o = o;
     this.params = { ...o.params };
-    this.composer = new Composer(o.seed, o.history);
+    this.volume = o.volume ?? 0.88;
+    this.composer = new Composer(o.seed, o.history, o.feedback);
     this.transport.PPQ = PPQ;
 
     this.out = new Tone.Gain(o.offline ? OUTPUT : 0).toDestination();
     this.limiter = new Tone.Limiter(-1).connect(this.out);
     this.comp = new Tone.Compressor({ threshold: -20, ratio: 2.2, attack: 0.025, release: 0.35, knee: 12 }).connect(this.limiter);
     this.shaper = new Tone.WaveShaper(tanhCurve(0.2), 1024).connect(this.comp);
-    this.shaper.oversample = '2x';
+    this.shaper.oversample = 'none';
     // Slow leveler: evens out loudness between pieces (a solo piano vs. a full trio).
     this.leveler = new Tone.Compressor({ threshold: -30, ratio: 2.6, attack: 0.6, release: 1, knee: 8 }).connect(this.shaper);
     this.wow = new Tone.Vibrato({ frequency: 0.55, depth: 0, maxDelay: 0.006, type: 'sine' }).connect(this.leveler);
@@ -171,6 +185,22 @@ export class Engine {
     this.applyGlobal(1.2);
   }
 
+  setVolume(v: number) {
+    this.volume = Math.max(0, Math.min(1, v));
+    if (this.running && !this.o.offline) {
+      this.out.gain.rampTo(this.targetGain(), 0.08);
+    }
+  }
+
+  setFeedback(feedback: Feedback[]) {
+    this.composer.setFeedback(feedback);
+  }
+
+  private targetGain() {
+    if (this.o.offline) return OUTPUT;
+    return this.volume <= 0.001 ? 0 : LIVE_OUTPUT * Math.pow(this.volume, 1.35);
+  }
+
   private applyGlobal(ramp: number) {
     const f = FLAVOR[this.style];
     const m = this.params.mood;
@@ -183,7 +213,9 @@ export class Engine {
   private setStyle(style: Style, tempo: number) {
     if (style === this.style && this.running) return;
     this.style = style;
-    this.shaper.curve = tanhCurve(FLAVOR[style].drive);
+    const drive = FLAVOR[style].drive;
+    this.shaper.curve = tanhCurve(drive);
+    this.shaper.oversample = drive >= 0.45 ? '2x' : 'none';
     this.applyGlobal(2);
     // Dotted-eighth echoes in time with the piece.
     this.echoBus.delayTime.rampTo(Math.min(1.5, (60 / tempo) * 0.75), 0.5);
@@ -204,18 +236,14 @@ export class Engine {
     this.transport.bpm.value = this.tempoFor(first);
     this.out.gain.cancelScheduledValues(now);
     this.out.gain.setValueAtTime(this.o.offline ? OUTPUT : 0, now);
-    if (!this.o.offline) this.out.gain.linearRampToValueAtTime(OUTPUT, now + 0.6);
+    if (!this.o.offline) this.out.gain.linearRampToValueAtTime(this.targetGain(), now + 0.6);
     this.scheduleBar(first, 0);
     this.transport.start(now + 0.05);
-    if (!this.o.offline) {
-      // Fetch the rest in the background so later pieces never wait.
-      void this.ensure(ALL_INSTS);
-    }
   }
 
   /** Skip ahead to a new piece (after the current one's final chord). */
-  next() {
-    if (this.running) this.composer.advance();
+  next(): boolean {
+    return this.running ? this.composer.advance() : false;
   }
 
   stop() {
@@ -239,6 +267,11 @@ export class Engine {
   }
 
   private scheduleBar(bar: Bar, startTick: number) {
+    if (bar.gap && !this.o.offline && this.composer.current) {
+      // Preload the upcoming piece's instruments during the segue bar so it starts without delay
+      // while avoiding loading all 15 channels up front.
+      void this.ensure(instrumentsOf(this.composer.current.arr));
+    }
     if (bar.bar === 0 && !bar.gap) {
       const piece = this.composer.current!;
       this.transport.scheduleOnce((time) => {

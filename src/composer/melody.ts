@@ -105,8 +105,8 @@ const RHYTHMS: Record<string, { motif: Cell[]; busy: Cell[]; cadence: Cell[] }> 
 export function rhythmBank(style: Style, beats: number) {
   if (beats === 3) return RHYTHMS.waltz3;
   if (style === 'lofi' || style === 'beats') return RHYTHMS.lofi4;
-  if (style === 'ballad' || style === 'ambient' || style === 'cinematic') return RHYTHMS.ballad4;
-  if (style === 'bossa' || style === 'folk') return RHYTHMS.straight4;
+  if (style === 'ballad' || style === 'ambient' || style === 'cinematic' || style === 'nocturne') return RHYTHMS.ballad4;
+  if (style === 'bossa' || style === 'folk' || style === 'minimal') return RHYTHMS.straight4;
   return RHYTHMS.swing4;
 }
 
@@ -163,7 +163,7 @@ export function makeMotif(rng: Rng, style: Style, beats: number, complexity: num
     answer,
     steps: contour(rng, 24, complexity),
     start: rng.weighted([[1, 0.45], [2, 0.35], [0, 0.2]] as const),
-    pickup: rng.chance(style === 'ambient' ? 0.15 : style === 'cinematic' ? 0.3 : 0.4),
+    pickup: rng.chance(style === 'ambient' ? 0.15 : style === 'minimal' ? 0.2 : style === 'cinematic' || style === 'nocturne' ? 0.28 : 0.4),
   };
 }
 

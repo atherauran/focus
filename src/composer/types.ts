@@ -29,8 +29,16 @@ export interface NoteEvent {
   fixed?: boolean;
 }
 
-export type Style = 'lofi' | 'jazz' | 'ballad' | 'ambient' | 'bossa' | 'folk' | 'waltz' | 'cinematic' | 'beats';
-export type Language = 'jazz' | 'lofi' | 'ambient' | 'folk' | 'bossa' | 'cinematic' | 'beats';
+export type Style = 'lofi' | 'jazz' | 'ballad' | 'ambient' | 'bossa' | 'folk' | 'waltz' | 'cinematic' | 'beats' | 'minimal' | 'nocturne';
+export type Language = 'jazz' | 'lofi' | 'ambient' | 'folk' | 'bossa' | 'cinematic' | 'beats' | 'minimal' | 'nocturne';
+
+export interface Feedback {
+  id: string;
+  arrangement: string;
+  style: Style;
+  vote: 1 | -1;
+  at: number;
+}
 
 export interface Span {
   start: number; // beats within bar

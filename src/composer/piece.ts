@@ -4,7 +4,7 @@ import { closingCadence, finalChord, parseProgression, pickTemplate, variants } 
 import { MelNote, MelodyCtx, composeSection, contrastMotif, makeMotif } from './melody';
 import { Rng, rngFor } from './rng';
 import { Chord, Key, ModeName, chordTones, mod12, nearestPc } from './theory';
-import type { BarHarmony, Inst, Language, MelodyMode, Params, Role, Section, SectionKind } from './types';
+import type { BarHarmony, Feedback, Inst, Language, MelodyMode, Params, Role, Section, SectionKind } from './types';
 
 export interface Piece {
   index: number;
@@ -31,7 +31,19 @@ export interface History {
 
 const styleOf = (id: string | undefined) => ARRANGEMENTS.find((a) => a.id === id)?.style;
 
-function chooseArrangement(rng: Rng, p: Params, history: History): Arrangement {
+function feedbackBias(arr: Arrangement, feedback: Feedback[]): number {
+  if (!feedback.length) return 1;
+  let styleScore = 0;
+  let arrScore = 0;
+  for (const f of feedback) {
+    if (f.arrangement === arr.id) arrScore += f.vote;
+    if (f.style === arr.style || (f.style === 'waltz' && arr.style === 'jazz')) styleScore += f.vote;
+  }
+  const score = Math.max(-4, Math.min(4, styleScore * 0.6 + arrScore * 0.8));
+  return Math.pow(2.2, score);
+}
+
+function chooseArrangement(rng: Rng, p: Params, history: History, feedback: Feedback[] = []): Arrangement {
   const recent = history.arrangements.slice(-4);
   const lastStyle = styleOf(recent[recent.length - 1]);
   const items = ARRANGEMENTS.map((a) => {
@@ -42,6 +54,7 @@ function chooseArrangement(rng: Rng, p: Params, history: History): Arrangement {
     if (recent.includes(a.id)) w *= ago === 1 ? 0 : ago === 2 ? 0.15 : 0.45;
     // Move between genres rather than staying in one for long.
     if (a.style === lastStyle) w *= 0.35;
+    w *= feedbackBias(a, feedback);
     return [a, w] as const;
   });
   return rng.weighted(items);
@@ -51,9 +64,9 @@ function chooseMode(rng: Rng, mood: number, arr: Arrangement): ModeName {
   const m = mood;
   const w: [ModeName, number][] = [
     ['minor', Math.pow(1 - m, 2) * 1.2],
-    ['dorian', Math.max(0, 0.55 - Math.abs(m - 0.4)) * (arr.lang === 'folk' ? 0.4 : arr.lang === 'cinematic' ? 0.5 : 1)],
+    ['dorian', Math.max(0, 0.55 - Math.abs(m - 0.4)) * (arr.lang === 'folk' ? 0.4 : arr.lang === 'cinematic' ? 0.5 : arr.lang === 'nocturne' || arr.lang === 'minimal' ? 0.9 : 1)],
     ['major', Math.pow(m, 1.6)],
-    ['lydian', arr.lang === 'ambient' || arr.lang === 'lofi' || arr.lang === 'beats' ? Math.max(0, m - 0.55) * 0.9 : arr.lang === 'cinematic' ? Math.max(0, m - 0.55) * 0.5 : 0],
+    ['lydian', arr.lang === 'ambient' || arr.lang === 'lofi' || arr.lang === 'beats' || arr.lang === 'nocturne' ? Math.max(0, m - 0.5) * 1.0 : arr.lang === 'cinematic' || arr.lang === 'minimal' ? Math.max(0, m - 0.55) * 0.6 : 0],
     ['mixolydian', arr.lang === 'folk' ? Math.max(0, 0.5 - Math.abs(m - 0.6)) * 0.6 : 0],
   ];
   return rng.weighted(w);
@@ -253,9 +266,9 @@ function arcForm(c: FormCtx): Plan[] {
   ]);
 }
 
-export function planPiece(seed: number, index: number, params: Params, history: History): Piece {
+export function planPiece(seed: number, index: number, params: Params, history: History, feedback: Feedback[] = []): Piece {
   const rng = rngFor(seed, 'piece', index);
-  const arr = chooseArrangement(rng, params, history);
+  const arr = chooseArrangement(rng, params, history, feedback);
   const beats = rng.pick(arr.meters);
   const [tlo, thi] = arr.tempo;
   const tpos = Math.min(1, Math.max(0, 0.15 + params.energy * 0.7 + rng.range(-0.15, 0.15)));

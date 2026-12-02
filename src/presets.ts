@@ -1,5 +1,5 @@
 import type { History } from './composer/piece';
-import type { Params } from './composer/types';
+import type { Feedback, Params, Style } from './composer/types';
 
 export type PresetId = 'study' | 'reading' | 'coding' | 'sleep' | 'custom';
 
@@ -13,16 +13,70 @@ export const PRESETS: Record<Exclude<PresetId, 'custom'>, Params> = {
 export const PRESET_ORDER: PresetId[] = ['study', 'reading', 'coding', 'sleep', 'custom'];
 export const PRESET_LABEL: Record<PresetId, string> = { study: 'Study', reading: 'Reading', coding: 'Coding', sleep: 'Sleep', custom: 'Custom' };
 
+const ARRANGEMENT_LABELS: Record<string, string> = {
+  'solo-piano': 'Solo Piano',
+  'rhodes-trio': 'Rhodes Trio',
+  'lofi-keys': 'Lo-fi Keys',
+  'lofi-guitar': 'Lo-fi Guitar',
+  'pads-bells': 'Pads & Bells',
+  'piano-glass': 'Piano & Glass',
+  'vibes-quartet': 'Vibes Quartet',
+  bossa: 'Bossa Nova',
+  'harp-lullaby': 'Harp Lullaby',
+  'folk-guitar': 'Folk Guitar',
+  'rhodes-ballad': 'Rhodes Ballad',
+  'felt-strings': 'Felt & Strings',
+  'felt-solo': 'Felt Piano',
+  chamber: 'Chamber',
+  pulse: 'Pulse',
+  'tape-keys': 'Tape Keys',
+  'tape-guitar': 'Tape Guitar',
+  'tape-piano': 'Tape Piano',
+  'minimal-pulse': 'Minimal Pulse',
+  'glass-harp': 'Glass Harp',
+  'moonlit-piano': 'Moonlit Piano',
+  'satie-waltz': 'Satie Waltz',
+  'midnight-jazz': 'Midnight Jazz',
+  'guitar-trio': 'Guitar Trio',
+  'nordic-folk': 'Nordic Folk',
+  'bossa-piano': 'Bossa Piano',
+};
+
+const STYLE_LABELS: Record<Style, string> = {
+  lofi: 'Lo-fi',
+  jazz: 'Jazz',
+  ballad: 'Ballad',
+  ambient: 'Ambient',
+  bossa: 'Bossa',
+  folk: 'Folk',
+  waltz: 'Waltz',
+  cinematic: 'Cinematic',
+  beats: 'Beats',
+  minimal: 'Minimal',
+  nocturne: 'Nocturne',
+};
+
+export const arrangementLabel = (id: string) =>
+  ARRANGEMENT_LABELS[id] ?? id.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
+
+export const styleLabel = (style: Style) => STYLE_LABELS[style] ?? style;
+
 const KEY = 'focus.v1';
 
 export interface Saved {
   preset: PresetId;
   custom: Params;
   tempo: number | null;
+  volume: number;
 }
 
 export function loadSaved(): Saved {
-  const fallback: Saved = { preset: 'study', custom: { ...PRESETS.study }, tempo: null };
+  const fallback: Saved = {
+    preset: 'study',
+    custom: { ...PRESETS.study },
+    tempo: null,
+    volume: 0.88,
+  };
   try {
     const raw = localStorage.getItem(KEY);
     if (!raw) return fallback;
@@ -56,6 +110,29 @@ export function loadHistory(): History | undefined {
 export function saveHistory(h: History) {
   try {
     localStorage.setItem(HISTORY_KEY, JSON.stringify(h));
+  } catch {
+    /* storage unavailable */
+  }
+}
+
+const FEEDBACK_KEY = 'focus.feedback';
+
+export function loadFeedback(): Feedback[] {
+  try {
+    const raw = JSON.parse(localStorage.getItem(FEEDBACK_KEY) ?? '[]');
+    if (!Array.isArray(raw)) return [];
+    return raw.filter(
+      (x): x is Feedback =>
+        x && typeof x.id === 'string' && typeof x.arrangement === 'string' && typeof x.style === 'string' && (x.vote === 1 || x.vote === -1),
+    );
+  } catch {
+    return [];
+  }
+}
+
+export function saveFeedback(items: Feedback[]) {
+  try {
+    localStorage.setItem(FEEDBACK_KEY, JSON.stringify(items));
   } catch {
     /* storage unavailable */
   }

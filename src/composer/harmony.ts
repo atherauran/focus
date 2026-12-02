@@ -241,7 +241,74 @@ const BEATS: Bank = {
   },
 };
 
-const BANKS: Record<Language, Bank> = { jazz: JAZZ, lofi: LOFI, ambient: AMBIENT, folk: FOLK, bossa: BOSSA, cinematic: CINEMATIC, beats: BEATS };
+/* Minimalist: clean cycling patterns with slow, hypnotic bass motion and open add9/sus voicings. */
+const MINIMAL: Bank = {
+  major: {
+    A: [
+      'Iadd9 | Iadd9/III | IVadd9 | V7sus | vi7 | IVadd9 | Iadd9 | V7sus',
+      'Iadd9 | V/VII | vi7 | iii7 | IVadd9 | Iadd9/III | ii9 | V7sus',
+      'IVadd9 | Iadd9 | V7sus | vi7 | IVadd9 | Iadd9 | ii9 | V7sus',
+      'vi7 | IVadd9 | Iadd9 | V/VII | vi7 | IVadd9 | ii9 | V7sus',
+      'Iadd9 | - | IVadd9/I | - | vi7 | - | V7sus | -',
+    ],
+    B: [
+      'ii9 | IVadd9 | Iadd9 | V7sus | vi7 | IVadd9 | ii9 | V7sus',
+      'IVM7#11 | iii7 | ii9 | Iadd9 | IVadd9 | vi7 | V7sus | -',
+      'vi7 | iii7 | IVadd9 | Iadd9 | ii9 | IVadd9 | V7sus | -',
+    ],
+  },
+  minor: {
+    A: [
+      'iadd9 | bVIadd9 | bIIIadd9 | bVIIadd9 | iadd9 | bVIadd9 | iv7 | V7sus',
+      'iadd9 | iadd9/bVII | bVIadd9 | bVIIadd9 | iadd9 | iv7 | bVIadd9 | V7sus',
+      'iv9 | bVIadd9 | bIIIadd9 | bVIIadd9 | iv9 | bVIadd9 | iadd9 | V7sus',
+      'iadd9 | - | iv7/I | - | bVIM7 | - | bVIIadd9 | -',
+      'bVIadd9 | bVIIadd9 | iadd9 | bIIIadd9 | bVIadd9 | iv7 | V7sus | -',
+    ],
+    B: [
+      'bIIIadd9 | bVIIadd9 | iv9 | iadd9 | bVIadd9 | bIIIadd9 | iv9 | V7sus',
+      'iv9 | bVIIadd9 | bIIIadd9 | bVIadd9 | iv9 | bVIadd9 | V7sus | -',
+      'bVIM7 | bVII6 | iadd9 | - | iv9 | bVIadd9 | V7sus | -',
+    ],
+  },
+};
+
+/* Nocturne: dreamy, impressionist harmony with lydian lift, borrowed minor color, and chromatic mediants. */
+const NOCTURNE: Bank = {
+  major: {
+    A: [
+      'IM9 | IVM7#11 | iii7 | vi9 | IVM7 | iv6 | IM9 | V7sus',
+      'IM9 | - | bVIM7 | - | IVM7#11 | iv6 | IM9 | -',
+      'Iadd9 | iii7 | IVM7#11 | iii7 | ii9 | bVII9 | IM9 | V7sus',
+      'IVM7#11 | iii7 | ii9 | IM9 | bVIM7 | bVII6 | IM9 | -',
+      'IM9 | IIadd9/I | IVM7#11/I | iv6/I | IM9 | vi9 | ii9 | V7sus',
+    ],
+    B: [
+      'bVIM7 | bVII6 | IM9 | vi9 | iv9 | bVII9 | IM9 | V7sus',
+      'iii7 | bVIM7 | ii9 | V7sus | IVM7#11 | iv6 | iii7 | vi9',
+      'vi9 | IVM7#11 | bIIIM7 | bVIM7 | ii9 | V7sus | IM9 | -',
+    ],
+  },
+  minor: {
+    A: [
+      'i9 | bVIM7#11 | bIIIM9 | bVII6 | iv9 | v7 | i9 | -',
+      'i9 | IV9 | bVIM7 | V7sus | i9 | IV9 | bVIM7 | v7',
+      'iadd9 | bVII6 | bVIM7#11 | v7 | iv9 | bIIIM9 | ii7b5 | V7sus',
+      'bVIM7#11 | bVII6 | i9 | bIIIM9 | iv9 | bVIM7 | V7sus | -',
+      'i9 | - | bIIIM9 | bVIM7#11 | iv9 | bVII6 | i9 | -',
+    ],
+    B: [
+      'bIIIM9 | bVIM7#11 | iv9 | bVII6 | bIIIM9 | bVIM7 | V7sus | -',
+      'iv9 | i9 | bVIM7#11 | bVII6 | iv9 | bVIM7 | ii7b5 | V7sus',
+      'bVIM7 | bIIIM9 | IV9 | iv9 | bVIM7 | bVII6 | i9 | -',
+    ],
+  },
+};
+
+const BANKS: Record<Language, Bank> = {
+  jazz: JAZZ, lofi: LOFI, ambient: AMBIENT, folk: FOLK, bossa: BOSSA, cinematic: CINEMATIC, beats: BEATS,
+  minimal: MINIMAL, nocturne: NOCTURNE,
+};
 
 const CLOSE: Record<Language, Record<'major' | 'minor', string[]>> = {
   jazz: { major: ['ii7 V7 | IM7', 'ii7 V7 | I6'], minor: ['ii7b5 V7 | i7', 'ii7b5 V7 | i6'] },
@@ -251,10 +318,12 @@ const CLOSE: Record<Language, Record<'major' | 'minor', string[]>> = {
   folk: { major: ['IV V | I', 'IVadd9 V7sus | I'], minor: ['iv V | i', 'bVI V | i'] },
   cinematic: { major: ['IVadd9 V7sus | Iadd9', 'IV V | I', 'ii7 V7sus | Iadd9'], minor: ['bVI V | i', 'iv V7sus | iadd9', 'bVI bVII | i'] },
   beats: { major: ['IVM7 V7sus | IM9', 'ii9 V13 | IM9'], minor: ['iv9 V7alt | i9', 'bVIM7 bVII6 | i9'] },
+  minimal: { major: ['IVadd9 V7sus | Iadd9', 'ii9 V7sus | Iadd9'], minor: ['bVIadd9 bVIIadd9 | iadd9', 'iv9 V7sus | iadd9'] },
+  nocturne: { major: ['IVM7#11 iv6 | IM9', 'ii9 V7sus | IM9'], minor: ['bVIM7#11 v7 | i9', 'iv9 V7sus | i9'] },
 };
 
 /** Languages built from plain triads and add9s rather than jazz sevenths. */
-const triadic = (lang: Language) => lang === 'folk' || lang === 'ambient' || lang === 'cinematic';
+const triadic = (lang: Language) => lang === 'folk' || lang === 'ambient' || lang === 'cinematic' || lang === 'minimal';
 
 /** Parse a template into per-bar harmony (equal split inside a bar, "-" ties). */
 export function parseProgression(src: string, key: Key, beats: number): BarHarmony[] {
@@ -294,7 +363,7 @@ export function finalChord(rng: Rng, key: Key, lang: Language): Chord {
   const minor = isMinorMode(key.mode);
   const q: Quality = minor
     ? rng.pick(lang === 'folk' ? ['madd9', 'min'] : ['m9', 'm6', 'madd9'] as Quality[])
-    : rng.pick(lang === 'folk' ? ['add9', 'maj'] : lang === 'ambient' || lang === 'cinematic' ? ['add9', 'maj9', 'maj7#11'] : ['maj9', '69', 'maj7'] as Quality[]);
+    : rng.pick(lang === 'folk' ? ['add9', 'maj'] : lang === 'ambient' || lang === 'cinematic' || lang === 'minimal' || lang === 'nocturne' ? ['add9', 'maj9', 'maj7#11'] : ['maj9', '69', 'maj7'] as Quality[]);
   return { root: key.tonic, q };
 }
 
