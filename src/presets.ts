@@ -1,3 +1,4 @@
+import type { AmbienceId } from './engine/ambience';
 import type { History } from './composer/piece';
 import type { Feedback, Params, Style } from './composer/types';
 
@@ -68,6 +69,8 @@ export interface Saved {
   custom: Params;
   tempo: number | null;
   volume: number;
+  ambience: AmbienceId;
+  ambienceVolume: number;
 }
 
 export function loadSaved(): Saved {
@@ -76,6 +79,8 @@ export function loadSaved(): Saved {
     custom: { ...PRESETS.study },
     tempo: null,
     volume: 0.88,
+    ambience: 'off',
+    ambienceVolume: 0.6,
   };
   try {
     const raw = localStorage.getItem(KEY);

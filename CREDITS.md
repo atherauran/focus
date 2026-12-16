@@ -13,3 +13,11 @@ All samples are trimmed, normalized and re-encoded by `scripts/build-samples.mjs
 Drum grooves (`src/composer/grooves.json`, built by `scripts/build-grooves.mjs`) are performances from the [Groove MIDI Dataset](https://magenta.tensorflow.org/datasets/groove) by Google Magenta, CC BY 4.0.
 
 The Rhodes samples are licensed for non-commercial use only.
+
+## Ambience
+
+Recordings were trimmed, filtered, level-matched, crossfaded for looping, and encoded as MP3.
+
+- **Rain:** [Rain](https://commons.wikimedia.org/wiki/File:Rain_(1).ogg) by Ezwa, public domain.
+- **Fire:** [Campfire sound ambience](https://commons.wikimedia.org/wiki/File:Campfire_sound_ambience.ogg) by Glaneur de sons, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).
+- **Ocean:** [Oceanwavescrushing](https://commons.wikimedia.org/wiki/File:Oceanwavescrushing.ogg) by Luftrum, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/).

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import * as Tone from 'tone';
 import type { Feedback, Params, Style } from './composer/types';
+import { Ambience, AMBIENCE_LABELS, type AmbienceId } from './engine/ambience';
 import { Engine } from './engine/engine';
 import {
   PRESETS,
@@ -49,6 +50,9 @@ export default function App() {
   const [params, setParams] = useState<Params>(valuesFor(saved.preset, saved.custom));
   const [tempo, setTempo] = useState<number | null>(saved.tempo);
   const [volume, setVolume] = useState<number>(saved.volume);
+  const [ambience, setAmbience] = useState<AmbienceId>(saved.ambience);
+  const [ambienceVolume, setAmbienceVolume] = useState(saved.ambienceVolume);
+  const [ambienceError, setAmbienceError] = useState(false);
   const [feedback, setFeedback] = useState<Feedback[]>(() => loadFeedback());
   const [showFeedback, setShowFeedback] = useState(false);
   const [nowPlaying, setNowPlaying] = useState<NowPlaying | null>(null);
@@ -58,6 +62,7 @@ export default function App() {
   const [status, setStatus] = useState<Status>('idle');
 
   const engine = useRef<Engine | null>(null);
+  const ambienceEngine = useRef<Ambience | null>(null);
   const sessionSeed = useRef<number>(0);
   const glow = useRef<HTMLButtonElement>(null);
   const paramsRef = useRef(params);
@@ -65,8 +70,8 @@ export default function App() {
   const volumeRef = useRef(volume);
 
   useEffect(() => {
-    save({ preset, custom, tempo, volume });
-  }, [preset, custom, tempo, volume]);
+    save({ preset, custom, tempo, volume, ambience, ambienceVolume });
+  }, [preset, custom, tempo, volume, ambience, ambienceVolume]);
 
   useEffect(() => {
     feedbackRef.current = feedback;
@@ -79,6 +84,17 @@ export default function App() {
     volumeRef.current = volume;
     engine.current?.setVolume(volume);
   }, [volume]);
+
+  useEffect(() => {
+    setAmbienceError(false);
+    const sound = status === 'playing' ? ambience : 'off';
+    if (sound !== 'off') ambienceEngine.current ??= new Ambience();
+    void ambienceEngine.current?.select(sound).catch(() => setAmbienceError(true));
+  }, [status, ambience]);
+
+  useEffect(() => {
+    ambienceEngine.current?.setVolume(ambienceVolume);
+  }, [status, ambience, ambienceVolume]);
 
   const apply = useCallback((p: Params) => {
     paramsRef.current = p;
@@ -154,8 +170,7 @@ export default function App() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.code !== 'Space' || e.repeat) return;
-      const t = e.target as HTMLElement;
-      if (t.tagName === 'INPUT' && (t as HTMLInputElement).type === 'text') return;
+      if ((e.target as HTMLElement).closest('button, input, select, textarea, [contenteditable="true"]')) return;
       e.preventDefault();
       void toggle();
     };
@@ -312,7 +327,7 @@ export default function App() {
         <div className="slider-divider" />
 
         <label className="slider">
-          <span>Volume</span>
+          <span>Music volume</span>
           <input
             type="range"
             min={0}
@@ -321,7 +336,7 @@ export default function App() {
             value={volume}
             style={{ '--v': volume } as React.CSSProperties}
             onChange={(e) => setVolume(Number(e.target.value))}
-            aria-label="Volume"
+            aria-label="Music volume"
           />
         </label>
       </section>
@@ -333,6 +348,31 @@ export default function App() {
           </button>
         ))}
       </nav>
+
+      <section className="ambience" aria-labelledby="ambience-label">
+        <div className="slider">
+          <label id="ambience-label" htmlFor="ambience-sound">Ambience</label>
+          <select id="ambience-sound" value={ambience} onChange={(e) => setAmbience(e.target.value as AmbienceId)}>
+            {Object.entries(AMBIENCE_LABELS).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+          </select>
+        </div>
+        {ambience !== 'off' && (
+          <label className="slider">
+            <span>Level</span>
+            <input
+              type="range"
+              min={0}
+              max={1}
+              step={0.01}
+              value={ambienceVolume}
+              style={{ '--v': ambienceVolume } as React.CSSProperties}
+              onChange={(e) => setAmbienceVolume(Number(e.target.value))}
+              aria-label="Ambience volume"
+            />
+          </label>
+        )}
+        {ambienceError && <p role="status">Ambience couldn’t load. Try another sound or restart playback.</p>}
+      </section>
 
       <div className="footer">
         <div className="tempo">
