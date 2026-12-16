@@ -259,17 +259,20 @@ input[type="range"]:active::-webkit-slider-thumb { transform: scale(1.25); }
   .app { gap: 28px; }
 }
 
-.ambience { width: 100%; display: grid; gap: 8px; }
-.ambience #ambience-label { color: var(--muted); font-size: 14px; }
-.ambience select {
-  width: 100%;
-  min-height: 44px;
-  padding: 0 12px;
-  color: var(--text);
-  background: var(--bg-2);
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  font: inherit;
+.ambience-options { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px; }
+.ambience-options button {
+  min-height: 36px;
+  padding: 2px 0;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  color: var(--muted);
+  font-size: 13px;
 }
-.ambience select:focus-visible { outline: 1px solid var(--accent); outline-offset: 3px; }
-.ambience p { margin: 0; color: var(--text); font-size: 14px; }
+.ambience-options button:hover { color: var(--text); }
+.ambience-options button[aria-pressed="true"] {
+  color: var(--text);
+  border-color: var(--line);
+  background: var(--bg-2);
+}
+.slider input:disabled { opacity: 0.42; cursor: default; }
+.ambience-error { margin: 0; color: var(--text); font-size: 14px; }

@@ -324,6 +324,17 @@ export default function App() {
           </label>
         ))}
 
+        <div className="slider">
+          <span id="ambience-label">Ambience</span>
+          <div className="ambience-options" role="group" aria-labelledby="ambience-label">
+            {(Object.keys(AMBIENCE_LABELS) as AmbienceId[]).map((id) => (
+              <button key={id} type="button" aria-pressed={ambience === id} onClick={() => setAmbience(id)}>
+                {AMBIENCE_LABELS[id]}
+              </button>
+            ))}
+          </div>
+        </div>
+
         <div className="slider-divider" />
 
         <label className="slider">
@@ -339,6 +350,21 @@ export default function App() {
             aria-label="Music volume"
           />
         </label>
+        <label className="slider">
+          <span>Sound level</span>
+          <input
+            type="range"
+            min={0}
+            max={1}
+            step={0.01}
+            value={ambienceVolume}
+            disabled={ambience === 'off'}
+            style={{ '--v': ambienceVolume } as React.CSSProperties}
+            onChange={(e) => setAmbienceVolume(Number(e.target.value))}
+            aria-label="Ambience volume"
+          />
+        </label>
+        {ambienceError && <p className="ambience-error" role="status">Ambience couldn’t load. Try another sound or restart playback.</p>}
       </section>
 
       <nav className="presets">
@@ -348,31 +374,6 @@ export default function App() {
           </button>
         ))}
       </nav>
-
-      <section className="ambience" aria-labelledby="ambience-label">
-        <div className="slider">
-          <label id="ambience-label" htmlFor="ambience-sound">Ambience</label>
-          <select id="ambience-sound" value={ambience} onChange={(e) => setAmbience(e.target.value as AmbienceId)}>
-            {Object.entries(AMBIENCE_LABELS).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
-          </select>
-        </div>
-        {ambience !== 'off' && (
-          <label className="slider">
-            <span>Level</span>
-            <input
-              type="range"
-              min={0}
-              max={1}
-              step={0.01}
-              value={ambienceVolume}
-              style={{ '--v': ambienceVolume } as React.CSSProperties}
-              onChange={(e) => setAmbienceVolume(Number(e.target.value))}
-              aria-label="Ambience volume"
-            />
-          </label>
-        )}
-        {ambienceError && <p role="status">Ambience couldn’t load. Try another sound or restart playback.</p>}
-      </section>
 
       <div className="footer">
         <div className="tempo">
