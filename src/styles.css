@@ -145,8 +145,8 @@ button:focus-visible, input:focus-visible { outline: 1px solid var(--accent); ou
 
 /* Sliders */
 .sliders { width: 100%; display: grid; gap: 16px; }
-.slider { display: grid; grid-template-columns: 100px 1fr; align-items: center; gap: 14px; }
-.slider span { color: var(--muted); font-size: 14px; letter-spacing: 0.04em; }
+.slider { display: grid; grid-template-columns: 120px minmax(0, 1fr); align-items: center; gap: 12px; }
+.slider span { color: var(--muted); font-size: 14px; letter-spacing: 0.04em; white-space: nowrap; }
 .slider-divider { height: 1px; background: var(--line); opacity: 0.55; margin: 2px 0; }
 
 input[type="range"] {
@@ -255,11 +255,11 @@ input[type="range"]:active::-webkit-slider-thumb { transform: scale(1.25); }
 .feedback-remove:hover { color: var(--text); background: rgba(228, 211, 193, 0.08); }
 
 @media (max-width: 380px) {
-  .slider { grid-template-columns: 90px 1fr; }
+  .slider { grid-template-columns: 112px minmax(0, 1fr); gap: 8px; }
   .app { gap: 28px; }
 }
 
-.ambience-options { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px; }
+.ambience-options { display: grid; grid-template-columns: repeat(4, auto); gap: 2px; }
 .ambience-options button {
   min-height: 36px;
   padding: 2px 0;
@@ -274,5 +274,6 @@ input[type="range"]:active::-webkit-slider-thumb { transform: scale(1.25); }
   border-color: var(--line);
   background: var(--bg-2);
 }
+.slider input[type="range"] { margin: 0; }
 .slider input:disabled { opacity: 0.42; cursor: default; }
 .ambience-error { margin: 0; color: var(--text); font-size: 14px; }
