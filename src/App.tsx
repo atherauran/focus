@@ -351,7 +351,7 @@ export default function App() {
           />
         </label>
         <label className="slider">
-          <span>Sound level</span>
+          <span>Ambience level</span>
           <input
             type="range"
             min={0}
@@ -361,7 +361,6 @@ export default function App() {
             disabled={ambience === 'off'}
             style={{ '--v': ambienceVolume } as React.CSSProperties}
             onChange={(e) => setAmbienceVolume(Number(e.target.value))}
-            aria-label="Ambience volume"
           />
         </label>
         {ambienceError && <p className="ambience-error" role="status">Ambience couldn’t load. Try another sound or restart playback.</p>}
